@@ -1,0 +1,910 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Console - Medical Connect{% endblock %}
+
+{% block content %}
+<div class="admin-console">
+    <aside class="admin-sidebar">
+        <div class="admin-brand">
+            <div class="brand-icon"><i class="bi bi-hospital"></i></div>
+            <div class="brand-text">
+                <span>Medical Connect</span>
+                <strong>Admin Console</strong>
+            </div>
+        </div>
+        <nav class="admin-nav">
+            <a href="#overview" class="admin-nav-link active" data-section="overview"><i class="bi bi-speedometer2"></i><span>Overview</span></a>
+            <a href="#manage-data" class="admin-nav-link" data-section="manage-data"><i class="bi bi-kanban"></i><span>Manage Data</span></a>
+            <a href="#users" class="admin-nav-link" data-section="users"><i class="bi bi-people"></i><span>Users</span></a>
+            <a href="#appointments" class="admin-nav-link" data-section="appointments"><i class="bi bi-calendar-event"></i><span>Appointments</span></a>
+            <a href="#notifications" class="admin-nav-link" data-section="notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
+        </nav>
+        <div class="admin-sidebar-footer">
+            <a href="{% url 'logout' %}" class="logout-button"><i class="bi bi-box-arrow-right"></i> Sign out</a>
+        </div>
+    </aside>
+    <section class="admin-main">
+        <header class="admin-header">
+            <div class="header-text">
+                <span class="role-tag">{{ user_summary.role }}</span>
+                <h1>Welcome {{ user_summary.name }}</h1>
+                <p>{{ user_summary.status_text }}</p>
+            </div>
+            <div class="header-summary">
+                <div class="summary-card">
+                    <span>Total Users</span>
+                    <strong>{{ total_users }}</strong>
+                </div>
+                <div class="summary-card">
+                    <span>Pending Doctors</span>
+                    <strong>{{ pending_doctors }}</strong>
+                </div>
+                <div class="user-avatar">{{ user_summary.initials }}</div>
+            </div>
+        </header>
+        <div class="admin-sections">
+            <section id="overview" class="admin-section {% if active_section == 'overview' %}active{% endif %}">
+                <div class="section-header">
+                    <div>
+                        <h2>Overview</h2>
+                        <p>Key metrics that keep the platform running smoothly</p>
+                    </div>
+                </div>
+                <div class="card-grid">
+                    {% for card in stat_cards %}
+                    <div class="metric-card">
+                        <div class="metric-icon" style="background: {{ card.accent }}1a; color: {{ card.accent }};">
+                            <i class="bi {{ card.icon }}"></i>
+                        </div>
+                        <div class="metric-details">
+                            <span>{{ card.label }}</span>
+                            <h3>{{ card.count }}</h3>
+                            {% if card.hint %}<p>{{ card.hint }}</p>{% endif %}
+                            <div class="progress-track">
+                                <div class="progress-fill" style="width: {{ card.progress }}%; background: {{ card.accent }};"></div>
+                            </div>
+                            <small>{{ card.progress }}%</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="summary-grid">
+                    {% for item in overview_cards %}
+                    <div class="summary-widget">
+                        <div class="summary-icon" style="background: {{ item.accent }}1a; color: {{ item.accent }};">
+                            <i class="bi {{ item.icon }}"></i>
+                        </div>
+                        <div>
+                            <span>{{ item.label }}</span>
+                            <strong>{{ item.value }}</strong>
+                            <small>{{ item.description }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="lower-grid">
+                    <div class="chart-card">
+                        <div class="card-title">
+                            <div>
+                                <h3>Appointment status</h3>
+                                <span>{{ appointment_overview.completed }} completed ({{ appointment_overview.completed_percent }}%)</span>
+                            </div>
+                        </div>
+                        {% if has_chart_data %}
+                        <div class="chart-bars">
+                            {% for item in chart_data %}
+                            <div class="chart-column">
+                                <div class="chart-value" style="height: {{ item.height }}%; background: {{ item.color }};"></div>
+                                <span class="chart-count">{{ item.count }}</span>
+                                <span class="chart-label">{{ item.label }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="chart-legend">
+                            {% for item in chart_data %}
+                            <div class="legend-entry">
+                                <span class="legend-dot" style="background: {{ item.color }};"></span>
+                                <span>{{ item.label }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">No appointment activity yet.</div>
+                        {% endif %}
+                    </div>
+                    <div class="table-card">
+                        <div class="card-title">
+                            <div>
+                                <h3>Hospitals snapshot</h3>
+                                <span>{{ total_hospitals }} connected {% if total_hospitals == 1 %}hospital{% else %}hospitals{% endif %}</span>
+                            </div>
+                        </div>
+                        {% if hospital_list %}
+                        <div class="table-wrapper horizontal-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        {% for header in hospital_headers %}
+                                        <th>{{ header }}</th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for hospital in hospital_list %}
+                                    <tr>
+                                        <td>{{ hospital.name }}</td>
+                                        <td>{{ hospital.count }}</td>
+                                        <td>{{ hospital.contact }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="empty-state">No hospitals connected yet.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+            <section id="manage-data" class="admin-section {% if active_section == 'manage-data' %}active{% endif %}">
+                <div class="section-header">
+                    <div>
+                        <h2>Manage Data</h2>
+                        <p>Manage doctors and hospitals information</p>
+                    </div>
+                    <div class="section-actions">
+                        <a href="{% url 'doctor_signup' %}" class="primary-button"><i class="bi bi-person-plus"></i> Add Doctor</a>
+                    </div>
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-button {% if manage_tab == 'doctors' %}active{% endif %}" data-tab-group="manage" data-tab-target="doctors">Doctors <span>{{ doctor_metrics.total }}</span></button>
+                    <button class="tab-button {% if manage_tab == 'hospitals' %}active{% endif %}" data-tab-group="manage" data-tab-target="hospitals">Hospitals <span>{{ hospital_metrics.total }}</span></button>
+                </div>
+                <div class="tab-panel {% if manage_tab == 'doctors' %}active{% endif %}" data-tab-group="manage" data-tab-id="doctors">
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <span>Total Doctors</span>
+                            <strong>{{ doctor_metrics.total }}</strong>
+                        </div>
+                        <div class="info-card">
+                            <span>Approved</span>
+                            <strong>{{ doctor_metrics.approved }}</strong>
+                        </div>
+                        <div class="info-card">
+                            <span>Pending</span>
+                            <strong>{{ doctor_metrics.pending }}</strong>
+                        </div>
+                    </div>
+                    <div class="table-actions">
+                        <form method="get" class="search-form">
+                            <input type="hidden" name="patient_search" value="{{ patient_search_query }}">
+                            <div class="search-field">
+                                <i class="bi bi-search"></i>
+                                <input type="text" name="doctor_search" value="{{ doctor_search_query }}" placeholder="Search doctors">
+                            </div>
+                            {% if doctor_search_query %}
+                            <a href="{% url 'admin_dashboard' %}?patient_search={{ patient_search_query|urlencode }}" class="clear-search">Clear</a>
+                            {% endif %}
+                            <button type="submit" class="search-button">Search</button>
+                        </form>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Doctor</th>
+                                    <th>Specialization</th>
+                                    <th>Hospital</th>
+                                    <th>Contact</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in doctor_rows %}
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <div class="avatar">{{ row.name|slice:":1"|upper }}</div>
+                                            <div>
+                                                <span class="person-name">{{ row.name }}</span>
+                                                <small>{{ row.email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ row.specialization }}</td>
+                                    <td>{{ row.hospital }}</td>
+                                    <td>
+                                        <div class="contact-block">
+                                            <span>{{ row.phone }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="status-chip {{ row.status_class }}">{{ row.status }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="action-menu" data-records="{{ row.records_json|escapejs }}" data-total="{{ row.records_total }}" data-name="{{ row.name }}" data-doctor-id="{{ row.id }}">
+                                            <button type="button" class="action-toggle"><i class="bi bi-three-dots"></i> Actions</button>
+                                            <div class="action-dropdown">
+                                                <form method="post" action="{% url 'admin_dashboard' %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="delete_doctor">
+                                                    <input type="hidden" name="user_id" value="{{ row.id }}">
+                                                    <button type="submit" class="dropdown-item danger"><i class="bi bi-person-x"></i> Remove doctor</button>
+                                                </form>
+                                                <button type="button" class="dropdown-item records-trigger"><i class="bi bi-journal-text"></i> View records</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-cell">No doctors available.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-panel" data-tab-group="manage" data-tab-id="hospitals">
+                    <div class="info-cards">
+                        <div class="info-card">
+                            <span>Total Hospitals</span>
+                            <strong>{{ hospital_metrics.total }}</strong>
+                        </div>
+                        <div class="info-card">
+                            <span>Doctors Linked</span>
+                            <strong>{{ hospital_metrics.with_doctors }}</strong>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Hospital</th>
+                                    <th>Doctors</th>
+                                    <th>Primary Contact</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for hospital in hospital_rows %}
+                                <tr>
+                                    <td>{{ hospital.name }}</td>
+                                    <td>{{ hospital.count }}</td>
+                                    <td>{{ hospital.contact }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="empty-cell">No hospitals available.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <section id="users" class="admin-section {% if active_section == 'users' %}active{% endif %}">
+                <div class="section-header">
+                    <div>
+                        <h2>Users</h2>
+                        <p>Manage patients and admin users</p>
+                    </div>
+                    <div class="section-actions">
+                        <a href="{% url 'patient_signup' %}" class="primary-button"><i class="bi bi-person-plus"></i> Add Patient</a>
+                    </div>
+                </div>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <span>Total Patients</span>
+                        <strong>{{ user_metrics.patients_total }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Active</span>
+                        <strong>{{ user_metrics.patients_active }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Inactive</span>
+                        <strong>{{ user_metrics.patients_inactive }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Admin Users</span>
+                        <strong>{{ user_metrics.admins_total }}</strong>
+                    </div>
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-button {% if users_tab == 'patients' %}active{% endif %}" data-tab-group="users" data-tab-target="patients">Patients <span>{{ user_metrics.patients_total }}</span></button>
+                    <button class="tab-button {% if users_tab == 'admins' %}active{% endif %}" data-tab-group="users" data-tab-target="admins">Admins <span>{{ user_metrics.admins_total }}</span></button>
+                </div>
+                <div class="tab-panel {% if users_tab == 'patients' %}active{% endif %}" data-tab-group="users" data-tab-id="patients">
+                    <div class="table-actions">
+                        <form method="get" class="search-form">
+                            <input type="hidden" name="doctor_search" value="{{ doctor_search_query }}">
+                            <div class="search-field">
+                                <i class="bi bi-search"></i>
+                                <input type="text" name="patient_search" value="{{ patient_search_query }}" placeholder="Search patients">
+                            </div>
+                            {% if patient_search_query %}
+                            <a href="{% url 'admin_dashboard' %}?doctor_search={{ doctor_search_query|urlencode }}" class="clear-search">Clear</a>
+                            {% endif %}
+                            <button type="submit" class="search-button">Search</button>
+                        </form>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Contact</th>
+                                    <th>Date of Birth</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in patient_rows %}
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <div class="avatar">{{ row.name|slice:":1"|upper }}</div>
+                                            <div>
+                                                <span class="person-name">{{ row.name }}</span>
+                                                <small>{{ row.email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ row.phone }}</td>
+                                    <td>{% if row.dob %}{{ row.dob|date:"Y-m-d" }}{% else %}Not provided{% endif %}</td>
+                                    <td>{{ row.joined|date:"Y-m-d" }}</td>
+                                    <td>
+                                        <span class="status-chip {{ row.status_class }}">{{ row.status }}</span>
+                                        <form method="post" action="{% url 'admin_dashboard' %}" class="inline-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_patient">
+                                            <input type="hidden" name="user_id" value="{{ row.id }}">
+                                            <button type="submit" class="action-button danger">Remove</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="empty-cell">No patients available.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-panel" data-tab-group="users" data-tab-id="admins">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Admin</th>
+                                    <th>Contact</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in admin_rows %}
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <div class="avatar">{{ row.name|slice:":1"|upper }}</div>
+                                            <div>
+                                                <span class="person-name">{{ row.name }}</span>
+                                                <small>{{ row.email }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ row.phone }}</td>
+                                    <td>{{ row.joined|date:"Y-m-d" }}</td>
+                                    <td><span class="status-chip {{ row.status_class }}">{{ row.status }}</span></td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="empty-cell">No admin users available.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <section id="appointments" class="admin-section {% if active_section == 'appointments' %}active{% endif %}">
+                <div class="section-header">
+                    <div>
+                        <h2>Appointments</h2>
+                        <p>Track appointment activity across the platform</p>
+                    </div>
+                </div>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <span>Total</span>
+                        <strong>{{ appointment_counts.total }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Pending</span>
+                        <strong>{{ appointment_counts.pending }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Upcoming</span>
+                        <strong>{{ appointment_counts.upcoming }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Completed</span>
+                        <strong>{{ appointment_counts.completed }}</strong>
+                    </div>
+                </div>
+                <div class="tab-buttons">
+                    <button class="tab-button active" data-tab-group="appointments" data-tab-target="pending">Pending</button>
+                    <button class="tab-button" data-tab-group="appointments" data-tab-target="upcoming">Upcoming</button>
+                    <button class="tab-button" data-tab-group="appointments" data-tab-target="recent">Recent</button>
+                </div>
+                <div class="tab-panel active" data-tab-group="appointments" data-tab-id="pending">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Doctor</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in appointments_pending_list %}
+                                <tr>
+                                    <td>{{ appointment.patient.get_full_name|default:appointment.patient.username }}</td>
+                                    <td>Dr. {{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</td>
+                                    <td>{{ appointment.appointment_date|date:"Y-m-d" }}</td>
+                                    <td>{{ appointment.appointment_time|time:"H:i" }}</td>
+                                    <td><span class="status-chip status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+                                    <td>
+                                        <div class="table-action-buttons">
+                                            <form method="post" action="{% url 'admin_update_appointment_status' appointment.id %}" class="table-action-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="status" value="confirmed">
+                                                <button type="submit" class="action-button approve">
+                                                    <i class="bi bi-check-circle"></i> Approve
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'admin_update_appointment_status' appointment.id %}" class="table-action-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="status" value="cancelled">
+                                                <button type="submit" class="action-button reject">
+                                                    <i class="bi bi-x-circle"></i> Reject
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-cell">No pending appointments.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-panel" data-tab-group="appointments" data-tab-id="upcoming">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Doctor</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in appointments_upcoming_list %}
+                                <tr>
+                                    <td>{{ appointment.patient.get_full_name|default:appointment.patient.username }}</td>
+                                    <td>Dr. {{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</td>
+                                    <td>{{ appointment.appointment_date|date:"Y-m-d" }}</td>
+                                    <td>{{ appointment.appointment_time|time:"H:i" }}</td>
+                                    <td><span class="status-chip status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+                                    <td class="action-placeholder">No actions</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-cell">No upcoming appointments.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-panel" data-tab-group="appointments" data-tab-id="recent">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Doctor</th>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in appointments_recent %}
+                                <tr>
+                                    <td>{{ appointment.patient.get_full_name|default:appointment.patient.username }}</td>
+                                    <td>Dr. {{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</td>
+                                    <td>{{ appointment.appointment_date|date:"Y-m-d" }}</td>
+                                    <td>{{ appointment.appointment_time|time:"H:i" }}</td>
+                                    <td><span class="status-chip status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td>
+                                    <td class="action-placeholder">No actions</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-cell">No recent appointments.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <section id="notifications" class="admin-section {% if active_section == 'notifications' %}active{% endif %}">
+                <div class="section-header">
+                    <div>
+                        <h2>Notifications</h2>
+                        <p>Stay updated with platform activities</p>
+                    </div>
+                    <div class="section-actions">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_all_notifications_read">
+                            <button type="submit" class="ghost-button"{% if not notification_metrics.unread %} disabled{% endif %}>Mark all as read</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="info-cards">
+                    <div class="info-card">
+                        <span>Total</span>
+                        <strong>{{ notification_metrics.total }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Unread</span>
+                        <strong>{{ notification_metrics.unread }}</strong>
+                    </div>
+                    <div class="info-card">
+                        <span>Read</span>
+                        <strong>{{ notification_metrics.read }}</strong>
+                    </div>
+                </div>
+                <div class="notification-list">
+                    {% for item in notifications_recent %}
+                    <div class="notification-item {% if not item.is_read %}unread{% endif %}">
+                        <div class="notification-icon">
+                            <i class="bi bi-dot"></i>
+                        </div>
+                        <div>
+                            <div class="notification-title">{{ item.title }}</div>
+                            <div class="notification-meta">{{ item.description }}</div>
+                            <div class="notification-footer">
+                                <span>{{ item.user.get_full_name|default:item.user.username }}</span>
+                                <span>{{ item.created_at|timesince }} ago</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-state">No notifications yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </section>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+        const sidebarLinks = document.querySelectorAll('.admin-nav-link');
+    const sections = document.querySelectorAll('.admin-section');
+    const activeSection = '{{ active_section }}';
+    if (activeSection) {
+        sections.forEach(section => {
+            section.classList.toggle('active', section.id === activeSection);
+        });
+        sidebarLinks.forEach(link => {
+            link.classList.toggle('active', link.dataset.section === activeSection);
+        });
+    }
+    sidebarLinks.forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            const target = link.dataset.section;
+            sidebarLinks.forEach(item => item.classList.remove('active'));
+            link.classList.add('active');
+            sections.forEach(section => {
+                section.classList.toggle('active', section.id === target);
+            });
+            document.querySelector('.admin-main').scrollTop = 0;
+        });
+    });
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const manageTab = '{{ manage_tab }}';
+    const usersTab = '{{ users_tab }}';
+    if (manageTab) {
+        document.querySelectorAll('.tab-button[data-tab-group="manage"]').forEach(button => {
+            const target = button.dataset.tabTarget;
+            button.classList.toggle('active', target === manageTab);
+            const panel = document.querySelector(`.tab-panel[data-tab-group="manage"][data-tab-id="${target}"]`);
+            if (panel) {
+                panel.classList.toggle('active', target === manageTab);
+            }
+        });
+    }
+    if (usersTab) {
+        document.querySelectorAll('.tab-button[data-tab-group="users"]').forEach(button => {
+            const target = button.dataset.tabTarget;
+            button.classList.toggle('active', target === usersTab);
+            const panel = document.querySelector(`.tab-panel[data-tab-group="users"][data-tab-id="${target}"]`);
+            if (panel) {
+                panel.classList.toggle('active', target === usersTab);
+            }
+        });
+    }
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const group = button.dataset.tabGroup;
+            const target = button.dataset.tabTarget;
+            document.querySelectorAll(`.tab-button[data-tab-group="${group}"]`).forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            document.querySelectorAll(`.tab-panel[data-tab-group="${group}"]`).forEach(panel => {
+                panel.classList.toggle('active', panel.dataset.tabId === target);
+            });
+        });
+    });
+    const actionMenus = document.querySelectorAll('.action-menu');
+    const recordsModal = document.getElementById('doctor-records-modal');
+    const recordsList = recordsModal.querySelector('.records-list');
+    const recordsName = recordsModal.querySelector('.records-name');
+    const recordsTotal = recordsModal.querySelector('.records-total');
+    const recordsClose = recordsModal.querySelector('.records-close');
+    const recordsOverlay = recordsModal.querySelector('.records-overlay');
+
+    function closeRecordsModal() {
+        recordsModal.setAttribute('hidden', '');
+        recordsList.innerHTML = '';
+    }
+
+    function openRecordsModal(name, total, records) {
+        recordsName.textContent = name;
+        recordsTotal.textContent = `${total} past appointments`;
+        recordsList.scrollTop = 0;
+        if (records.length === 0) {
+            recordsList.innerHTML = '<div class="records-empty">No past records available.</div>';
+        } else {
+            const listItems = records.map(record => `
+                <div class="records-item">
+                    <div>
+                        <strong>${record.patient}</strong>
+                        <span>${record.status}</span>
+                    </div>
+                    <div class="records-meta">
+                        <span>${record.date}</span>
+                        <span>${record.time}</span>
+                    </div>
+                </div>
+            `).join('');
+            recordsList.innerHTML = listItems;
+        }
+        recordsModal.removeAttribute('hidden');
+    }
+
+    actionMenus.forEach(menu => {
+        const toggle = menu.querySelector('.action-toggle');
+        const dropdown = menu.querySelector('.action-dropdown');
+        const recordsTrigger = menu.querySelector('.records-trigger');
+        toggle.addEventListener('click', event => {
+            event.stopPropagation();
+            dropdown.classList.toggle('open');
+        });
+        recordsTrigger.addEventListener('click', () => {
+            dropdown.classList.remove('open');
+            const name = menu.dataset.name;
+            const total = menu.dataset.total;
+            const records = JSON.parse(menu.dataset.records);
+            openRecordsModal(name, total, records);
+        });
+    });
+
+    document.addEventListener('click', event => {
+        actionMenus.forEach(menu => {
+            const dropdown = menu.querySelector('.action-dropdown');
+            if (!menu.contains(event.target)) {
+                dropdown.classList.remove('open');
+            }
+        });
+    });
+
+    recordsClose.addEventListener('click', closeRecordsModal);
+    recordsOverlay.addEventListener('click', closeRecordsModal);
+    window.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !recordsModal.hasAttribute('hidden')) {
+            closeRecordsModal();
+        }
+    });
+});
+</script>
+<div id="doctor-records-modal" class="records-modal" hidden>
+    <div class="records-overlay"></div>
+    <div class="records-dialog">
+        <div class="records-header">
+            <h3>Doctor records</h3>
+            <button type="button" class="records-close"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="records-body">
+            <div class="records-summary">
+                <span class="records-name"></span>
+                <span class="records-total"></span>
+            </div>
+            <div class="records-list"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-console { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 80px); background: #eef5f4; }
+.admin-sidebar { background: linear-gradient(180deg, #00897B 0%, #00695C 100%); color: #ffffff; padding: 36px 28px; display: flex; flex-direction: column; gap: 24px; }
+.admin-brand { display: flex; align-items: center; gap: 14px; }
+.brand-icon { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.2); font-size: 22px; }
+.brand-text span { display: block; font-size: 0.85rem; opacity: 0.8; }
+.brand-text strong { font-size: 1.1rem; }
+.admin-nav { display: grid; gap: 12px; }
+.admin-nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; color: rgba(255, 255, 255, 0.85); text-decoration: none; transition: background 0.2s ease, color 0.2s ease; }
+.admin-nav-link.active { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+.admin-nav-link:hover { background: rgba(255, 255, 255, 0.16); }
+.admin-sidebar-footer { margin-top: auto; }
+.logout-button { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; background: #ffffff; color: #00695C; text-decoration: none; border-radius: 14px; font-weight: 600; }
+.logout-button:hover { background: rgba(255, 255, 255, 0.85); }
+.admin-main { background: #f8fbfb; padding: 40px; display: flex; flex-direction: column; gap: 32px; overflow-y: auto; }
+.admin-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 24px; align-items: center; }
+.header-text { display: flex; flex-direction: column; gap: 10px; }
+.role-tag { display: inline-flex; padding: 6px 16px; border-radius: 999px; background: rgba(0, 137, 123, 0.15); color: #00897B; font-weight: 600; font-size: 0.85rem; }
+.header-text h1 { margin: 0; font-size: 2.1rem; color: #183a37; }
+.header-text p { margin: 0; color: #4f7069; }
+.header-summary { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.summary-card { background: #ffffff; padding: 12px 18px; border-radius: 16px; box-shadow: 0 10px 24px rgba(0, 60, 52, 0.12); display: flex; flex-direction: column; gap: 6px; min-width: 140px; }
+.summary-card span { font-size: 0.85rem; color: #4f7069; }
+.summary-card strong { font-size: 1.4rem; color: #183a37; }
+.user-avatar { width: 52px; height: 52px; border-radius: 50%; background: #004d40; color: #ffffff; display: grid; place-items: center; font-weight: 700; }
+.admin-sections { display: flex; flex-direction: column; gap: 48px; }
+.admin-section { display: none; flex-direction: column; gap: 24px; }
+.admin-section.active { display: flex; }
+.section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.section-header h2 { margin: 0; font-size: 1.8rem; color: #183a37; }
+.section-header p { margin: 0; color: #61837d; }
+.section-actions { display: flex; gap: 12px; }
+.primary-button { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 12px; background: #00897B; color: #ffffff; text-decoration: none; font-weight: 600; }
+.primary-button:hover { background: #00695C; }
+.ghost-button { padding: 10px 18px; border-radius: 12px; border: 1px solid #b0c9c5; background: transparent; color: #4f7069; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.metric-card { display: flex; gap: 16px; background: #ffffff; padding: 20px; border-radius: 20px; box-shadow: 0 20px 40px rgba(0, 60, 52, 0.08); }
+.metric-icon { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 1.5rem; }
+.metric-details { display: grid; gap: 6px; }
+.metric-details span { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #61837d; }
+.metric-details h3 { margin: 0; font-size: 1.9rem; color: #183a37; }
+.metric-details p { margin: 0; color: #4f7069; }
+.progress-track { height: 6px; border-radius: 6px; background: rgba(0, 137, 123, 0.1); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 6px; }
+.metric-details small { font-size: 0.75rem; color: #4f7069; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.summary-widget { display: flex; gap: 14px; background: #ffffff; padding: 20px; border-radius: 18px; box-shadow: 0 20px 40px rgba(0, 60, 52, 0.08); }
+.summary-widget span { font-size: 0.85rem; color: #61837d; text-transform: uppercase; letter-spacing: 0.05em; }
+.summary-widget strong { display: block; font-size: 1.6rem; color: #183a37; }
+.summary-widget small { color: #4f7069; }
+.summary-icon { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; font-size: 1.3rem; }
+.lower-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.chart-card, .table-card { background: #ffffff; border-radius: 20px; padding: 24px; box-shadow: 0 24px 48px rgba(0, 60, 52, 0.1); display: flex; flex-direction: column; gap: 20px; }
+.card-title { display: flex; justify-content: space-between; align-items: flex-start; }
+.card-title h3 { margin: 0; font-size: 1.4rem; color: #183a37; }
+.card-title span { color: #4f7069; }
+.chart-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 18px; align-items: end; }
+.chart-column { display: grid; gap: 10px; justify-items: center; }
+.chart-value { width: 44px; border-radius: 16px 16px 6px 6px; }
+.chart-count { font-weight: 600; color: #183a37; }
+.chart-label { font-size: 0.85rem; color: #61837d; text-align: center; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.legend-entry { display: inline-flex; align-items: center; gap: 8px; color: #4f7069; font-size: 0.85rem; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+.empty-state { padding: 24px; border-radius: 16px; background: rgba(0, 137, 123, 0.08); color: #4f7069; text-align: center; }
+.tab-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+.tab-button { padding: 10px 18px; border-radius: 12px; border: 1px solid #b0c9c5; background: #ffffff; color: #4f7069; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.tab-button span { display: inline-flex; padding: 2px 10px; border-radius: 999px; background: rgba(0, 137, 123, 0.1); color: #00897B; font-size: 0.75rem; }
+.tab-button.active { background: #00897B; color: #ffffff; border-color: #00897B; }
+.tab-button.active span { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+.tab-panel { display: none; flex-direction: column; gap: 20px; }
+.tab-panel.active { display: flex; }
+.info-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+.info-card { background: #ffffff; border-radius: 16px; padding: 18px; box-shadow: 0 18px 36px rgba(0, 60, 52, 0.08); display: flex; flex-direction: column; gap: 6px; }
+.info-card span { font-size: 0.85rem; color: #61837d; }
+.info-card strong { font-size: 1.5rem; color: #183a37; }
+.table-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+.search-form { display: flex; align-items: center; gap: 12px; }
+.search-field { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid rgba(0, 137, 123, 0.25); border-radius: 999px; background: #ffffff; box-shadow: 0 8px 20px rgba(0, 60, 52, 0.08); }
+.search-field i { color: #00897B; }
+.search-field input { border: none; outline: none; font-size: 0.95rem; color: #183a37; min-width: 200px; }
+.search-button { padding: 8px 18px; border-radius: 999px; border: none; background: #0D8C9B; color: #ffffff; font-weight: 600; cursor: pointer; }
+.search-button:hover { background: #0a7280; }
+.clear-search { color: #d93c3c; font-weight: 600; text-decoration: none; }
+.clear-search:hover { text-decoration: underline; }
+.table-action-buttons { display: flex; gap: 10px; align-items: center; }
+.table-action-form { margin: 0; }
+.inline-form { display: inline; margin-left: 8px; }
+.action-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; border: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; color: #ffffff; }
+.action-button i { font-size: 1rem; }
+.action-button.approve { background: linear-gradient(135deg, #0BA57A 0%, #0D8C9B 100%); }
+.action-button.reject { background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); }
+.action-button.danger { background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); }
+.action-button:hover { transform: translateY(-1px); box-shadow: 0 12px 20px rgba(0, 60, 52, 0.18); }
+.action-placeholder { color: #89a19b; font-style: italic; }
+.action-menu { position: relative; display: inline-flex; align-items: center; }
+.action-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; background: #0D8C9B; color: #ffffff; border: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.action-toggle:hover { transform: translateY(-1px); box-shadow: 0 12px 20px rgba(0, 60, 52, 0.18); }
+.action-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; background: #ffffff; border-radius: 12px; box-shadow: 0 18px 30px rgba(0, 0, 0, 0.12); padding: 8px; display: none; flex-direction: column; gap: 6px; z-index: 20; }
+.action-dropdown.open { display: flex; }
+.dropdown-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: none; background: transparent; color: #183a37; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.2s ease, color 0.2s ease; width: 100%; text-align: left; }
+.dropdown-item:hover { background: rgba(0, 137, 123, 0.08); color: #00897B; }
+.dropdown-item.danger { color: #d93c3c; }
+.dropdown-item.danger:hover { background: rgba(239, 68, 68, 0.1); color: #b91c1c; }
+.records-modal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2000; }
+.records-modal[hidden] { display: none; }
+.records-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(2px); }
+.records-dialog { position: relative; background: #ffffff; border-radius: 18px; padding: 24px; width: min(480px, calc(100% - 48px)); box-shadow: 0 28px 60px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column; gap: 18px; z-index: 2100; }
+.records-header { display: flex; justify-content: space-between; align-items: center; }
+.records-header h3 { margin: 0; font-size: 1.4rem; color: #183a37; }
+.records-close { border: none; background: transparent; color: #4f7069; cursor: pointer; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 10px; }
+.records-close:hover { background: rgba(0, 137, 123, 0.08); color: #00897B; }
+.records-body { display: flex; flex-direction: column; gap: 16px; max-height: 360px; }
+.records-summary { display: flex; justify-content: space-between; color: #4f7069; font-weight: 600; }
+.records-list { display: grid; gap: 12px; overflow-y: auto; padding-right: 6px; }
+.records-item { display: flex; justify-content: space-between; background: rgba(0, 137, 123, 0.08); border-radius: 14px; padding: 12px 16px; color: #183a37; }
+.records-item strong { display: block; font-size: 1rem; }
+.records-item span { display: block; font-size: 0.85rem; color: #4f7069; }
+.records-meta { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; color: #4f7069; }
+.records-empty { text-align: center; padding: 24px; background: rgba(0, 0, 0, 0.04); border-radius: 14px; color: #4f7069; font-weight: 600; }
+.table-wrapper { overflow-x: auto; }
+.horizontal-scroll { max-width: 100%; }
+.data-table { width: 100%; border-collapse: collapse; min-width: 640px; background: #ffffff; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 36px rgba(0, 60, 52, 0.08); }
+.data-table thead { background: rgba(0, 137, 123, 0.08); color: #00695C; }
+.data-table th { text-align: left; padding: 14px 18px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.data-table td { padding: 16px 18px; border-top: 1px solid rgba(0, 0, 0, 0.05); color: #345c56; }
+.person { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: rgba(0, 137, 123, 0.12); color: #00897B; display: grid; place-items: center; font-weight: 700; }
+.person-name { font-weight: 600; color: #183a37; display: block; }
+.person small { color: #61837d; }
+.contact-block { display: flex; flex-direction: column; gap: 4px; }
+.status-chip { display: inline-flex; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; text-transform: capitalize; }
+.status-chip.approved { background: rgba(0, 137, 123, 0.15); color: #00897B; }
+.status-chip.pending { background: rgba(244, 183, 64, 0.2); color: #b26a00; }
+.status-chip.active { background: rgba(0, 137, 123, 0.15); color: #00897B; }
+.status-chip.inactive { background: rgba(244, 67, 54, 0.15); color: #c62828; }
+.status-chip.status-pending { background: rgba(244, 183, 64, 0.2); color: #b26a00; }
+.status-chip.status-confirmed { background: rgba(76, 110, 245, 0.2); color: #1a36b8; }
+.status-chip.status-completed { background: rgba(11, 165, 122, 0.2); color: #00897B; }
+.status-chip.status-cancelled { background: rgba(239, 68, 68, 0.2); color: #c62828; }
+.empty-cell { text-align: center; padding: 24px; color: #4f7069; }
+.notification-list { display: grid; gap: 16px; }
+.notification-item { display: grid; grid-template-columns: auto 1fr; gap: 16px; background: #ffffff; padding: 18px; border-radius: 16px; box-shadow: 0 18px 36px rgba(0, 60, 52, 0.08); border-left: 4px solid transparent; }
+.notification-item.unread { border-left-color: #00897B; }
+.notification-icon { width: 18px; color: #00897B; font-size: 1.4rem; display: grid; place-items: center; }
+.notification-title { font-weight: 600; color: #183a37; }
+.notification-meta { color: #4f7069; margin-top: 4px; }
+.notification-footer { display: flex; gap: 16px; margin-top: 8px; color: #61837d; font-size: 0.85rem; }
+@media (max-width: 1100px) { .admin-console { grid-template-columns: 1fr; } .admin-sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; border-radius: 0 0 24px 24px; } .admin-nav { width: 100%; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } .admin-sidebar-footer { width: 100%; } .admin-main { padding: 32px 24px; } }
+@media (max-width: 768px) { .data-table { min-width: 520px; } .card-grid, .summary-grid, .lower-grid, .info-cards { grid-template-columns: 1fr; } .admin-header { flex-direction: column; align-items: flex-start; } }
+</style>
+{% endblock %}

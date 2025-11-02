@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Doctors - Medical Connect{% endblock %}
+
+{% block extra_css %}
+<style>
+.sample-doctor-section { background: #FFFFFF; padding: 80px 0; }
+.sample-doctor-section h2 { color: #00897B; font-weight: 700; margin-bottom: 16px; }
+.sample-doctor-section p { color: #5a707a; max-width: 760px; margin: 0 auto 40px; }
+.sample-card { background: #F5FFFC; border: 1px solid #CDEDE7; border-radius: 16px; padding: 24px; height: 100%; }
+.sample-card h5 { color: #003366; font-weight: 600; margin-bottom: 12px; }
+.sample-card p { color: #5a707a; margin-bottom: 20px; }
+.sample-card ul { list-style: none; padding: 0; margin: 0; }
+.sample-card li { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.sample-card li:last-child { margin-bottom: 0; }
+.sample-name { font-weight: 600; color: #00897B; }
+.sample-slot { color: #003366; font-weight: 500; }
+.sample-mode { color: #5a707a; font-size: 0.875rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="background: linear-gradient(135deg, #E8EEFB 0%, #D0E0F5 100%); padding: 40px 0; margin-bottom: 30px;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 style="color: #003366; font-weight: 700; margin-bottom: 10px;">Browse Doctors</h1>
+                <p style="color: #666; font-size: 1.05;">Find and book appointments with our verified healthcare professionals</p>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block">
+                <svg viewBox="0 0 200 150" style="width: 100%; height: auto;" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Doctor with stethoscope -->
+                    <circle cx="100" cy="40" r="20" fill="#D4A574"/>
+                    <path d="M 85 40 Q 85 25, 100 25 Q 115 25, 115 40" fill="#1a1a1a"/>
+                    <ellipse cx="100" cy="80" rx="22" ry="28" fill="#FFFFFF"/>
+                    <path d="M 110 65 Q 125 65, 135 75" stroke="#0A74DA" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    <circle cx="135" cy="75" r="3" fill="#0A74DA"/>
+                    <line x1="78" y1="75" x2="60" y2="90" stroke="#D4A574" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="122" y1="75" x2="140" y2="90" stroke="#D4A574" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Checkmark icon -->
+                    <path d="M 140 20 L 148 28 L 160 15" stroke="#0560c0" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Rating stars -->
+                    <g fill="#FFD700" opacity="0.8">
+                        <path d="M 100 120 L 105 132 L 118 132 L 107 140 L 112 152 L 100 145 L 88 152 L 93 140 L 82 132 L 95 132 Z"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col-12"></div>
+    </div>
+
+    <!-- Filter -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-5">
+                            <input type="text" name="search" class="form-control" placeholder="Search by name or email" value="{{ search }}">
+                        </div>
+                        <div class="col-md-5">
+                            <select name="specialization" class="form-select">
+                                <option value="">All Specializations</option>
+                                {% for value, label in specializations %}
+                                    <option value="{{ value }}" {% if specialization == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> Search
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctors List -->
+    <div class="row g-4">
+        {% if doctors %}
+            {% for doctor in doctors %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start mb-3">
+                            {% if doctor.user.profile_picture %}
+                                <img src="{{ doctor.user.profile_picture.url }}" alt="Doctor" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-right: 15px;">
+                            {% else %}
+                                <div style="width: 80px; height: 80px; border-radius: 50%; background-color: #17a2b8; display: flex; align-items: center; justify-content: center; margin-right: 15px; font-size: 2rem; color: white;">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+                            {% endif %}
+                            <div style="flex: 1;">
+                                <h5 class="card-title" style="color: #1a3a4a; margin-bottom: 5px;">
+                                    Dr. {{ doctor.user.get_full_name }}
+                                </h5>
+                                <p style="color: #666; margin: 0; font-size: 0.9rem;">
+                                    <i class="bi bi-tag"></i> {{ doctor.get_specialization_display }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <p style="color: #666; font-size: 0.9rem; margin-bottom: 8px;">
+                                <i class="bi bi-briefcase"></i> {{ doctor.experience_years }} years experience
+                            </p>
+                            <p style="color: #666; font-size: 0.9rem; margin-bottom: 8px;">
+                                <i class="bi bi-building"></i> {{ doctor.hospital_name|default:"Private Practice" }}
+                            </p>
+                            <p style="color: #17a2b8; font-weight: 600; font-size: 0.9rem;">
+                                <i class="bi bi-star-fill" style="color: #ffc107;"></i> {{ doctor.rating }}/5.0 Rating
+                            </p>
+                        </div>
+
+                        <div style="background-color: #F4F6F8; padding: 12px; border-radius: 8px; margin-bottom: 15px;">
+                            <p style="color: #003366; font-weight: 600; margin: 0; font-size: 1.2rem;">
+                                ${{ doctor.consultation_fee }}
+                            </p>
+                            <small style="color: #666;">Consultation fee</small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'doctor_detail' doctor.user.id %}" class="btn btn-outline-primary">
+                                <i class="bi bi-eye"></i> View Profile
+                            </a>
+                            <a href="{% url 'book_appointment' doctor.user.id %}" class="btn btn-primary">
+                                <i class="bi bi-calendar-plus"></i> Book Appointment
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="alert alert-info" role="alert">
+                    <i class="bi bi-info-circle"></i> No doctors found. Try adjusting your search filters.
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+<section class="sample-doctor-section">
+    <div class="container">
+        <div class="text-center">
+            <h2>24/7 Specialist Coverage</h2>
+            <p>Our roster ensures every major specialization has dedicated doctors available in rotating shifts so you can connect whenever you need care.</p>
+        </div>
+        <div class="row g-4 mt-4">
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>Cardiology</h5>
+                    <p>Advanced cardiac support for emergencies, chronic management, and recovery programs.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Asha Patel</span>
+                                <div class="sample-mode">Electrophysiologist • Virtual &amp; In-person</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Miguel Reyes</span>
+                                <div class="sample-mode">Interventional Cardiologist • In-clinic &amp; Video</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Lauren Chen</span>
+                                <div class="sample-mode">Heart Failure Specialist • Virtual Follow-ups</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>Dermatology</h5>
+                    <p>Comprehensive skin care specialists for preventative, cosmetic, and urgent needs.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Priya Khanna</span>
+                                <div class="sample-mode">Pediatric Dermatologist • Virtual Consults</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Aaron Brooks</span>
+                                <div class="sample-mode">Cosmetic Dermatologist • In-clinic Procedures</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Elise Dubois</span>
+                                <div class="sample-mode">Clinical Dermatologist • Hybrid Visits</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>Neurology</h5>
+                    <p>Neurological experts for stroke, seizure, and long-term neuro health management.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Kavita Menon</span>
+                                <div class="sample-mode">Stroke Neurologist • Tele-neuro Coverage</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Daniel Harper</span>
+                                <div class="sample-mode">Movement Disorder Specialist • In-person</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Sofia Rinaldi</span>
+                                <div class="sample-mode">Epileptologist • Hybrid Care</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>Pediatrics</h5>
+                    <p>Child-centered physicians covering wellness, urgent care, and adolescent support.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Lily Evans</span>
+                                <div class="sample-mode">Urgent Care Pediatrician • Virtual Triage</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Omar Siddiqi</span>
+                                <div class="sample-mode">General Pediatrician • Clinic Visits</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Hannah Morales</span>
+                                <div class="sample-mode">Adolescent Medicine Specialist • Hybrid Care</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>Orthopedics</h5>
+                    <p>Musculoskeletal specialists managing injuries, pain, and post-surgery recovery.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Jason Wu</span>
+                                <div class="sample-mode">Sports Orthopedic Surgeon • On-call Teleconsults</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Emily Rhodes</span>
+                                <div class="sample-mode">Joint Replacement Specialist • In-person Assessments</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Naveen Iyer</span>
+                                <div class="sample-mode">Spine Specialist • Hybrid Follow-ups</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="sample-card h-100">
+                    <h5>General Medicine</h5>
+                    <p>Primary care doctors coordinating preventive, chronic, and acute care day and night.</p>
+                    <ul>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Maria Gomez</span>
+                                <div class="sample-mode">Hospitalist • Virtual &amp; Ward Rounds</div>
+                            </div>
+                            <span class="sample-slot">12:00 AM – 08:00 AM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Caleb Foster</span>
+                                <div class="sample-mode">Family Physician • Primary Care Clinic</div>
+                            </div>
+                            <span class="sample-slot">08:00 AM – 04:00 PM</span>
+                        </li>
+                        <li>
+                            <div>
+                                <span class="sample-name">Dr. Zainab Ali</span>
+                                <div class="sample-mode">Internal Medicine Consultant • Evening Telehealth</div>
+                            </div>
+                            <span class="sample-slot">04:00 PM – 12:00 AM</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

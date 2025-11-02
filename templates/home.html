@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Home - Medical Connect{% endblock %}
+
+{% block extra_css %}
+<style>
+.explore-link:hover {
+    color: #000000 !important;
+}
+.browse-link:hover {
+    color: #000000 !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="background-color: #00897B; color: #FFFFFF;">
+    <section class="container py-5 text-white">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-6">
+                <span class="badge bg-white text-primary px-3 py-2 mb-3">MediSchedule</span>
+                <h1 class="display-5 fw-bold text-white">Healthcare Scheduling Made Simple</h1>
+                <p class="lead text-white-50 mb-4">Connect with healthcare professionals instantly. Book appointments, manage schedules, and receive care—all in one place.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg text-primary">Go to Dashboard</a>
+                        {% if user.role == 'doctor' %}
+                            <a href="{% url 'manage_availability' %}" class="btn btn-outline-light btn-lg text-white">Manage Availability</a>
+                        {% else %}
+                            <a href="{% url 'browse_doctors' %}" class="btn btn-outline-light btn-lg text-white browse-link">Browse Doctors</a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'patient_signup' %}" class="btn btn-light btn-lg text-primary">Get Started</a>
+                        <a href="{% url 'services' %}" class="btn btn-outline-light btn-lg text-white explore-link">Explore Services</a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="p-4 p-lg-5 rounded-4 h-100" style="background: rgba(255,255,255,0.08); backdrop-filter: blur(6px);">
+                    <div class="d-flex flex-column gap-4">
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-white bg-opacity-25 text-white me-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;">
+                                <i class="bi bi-calendar-check fs-3"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1 text-white">Online Booking</h5>
+                                <p class="mb-0 text-white-50">Schedule appointments 24/7 with instant confirmations.</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-white bg-opacity-25 text-white me-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;">
+                                <i class="bi bi-people fs-3"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1 text-white">Patient Management</h5>
+                                <p class="mb-0 text-white-50">Comprehensive medical histories and communication tools.</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-white bg-opacity-25 text-white me-3 d-flex align-items-center justify-content-center" style="width:64px;height:64px;">
+                                <i class="bi bi-bell fs-3"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1 text-white">Smart Reminders</h5>
+                                <p class="mb-0 text-white-50">Automated notifications that keep everyone informed.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="py-5" style="background-color: #FFFFFF;">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold text-dark">Our Services</h2>
+                <p class="text-muted mb-0">Comprehensive healthcare solutions designed for both patients and medical professionals</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3">
+                    <div class="h-100 p-4 rounded-4 bg-white shadow-sm border border-light-subtle">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3" style="width:56px;height:56px;">
+                            <i class="bi bi-clock-history fs-4"></i>
+                        </div>
+                        <h5 class="text-dark">Online Booking</h5>
+                        <p class="text-muted mb-0">Real-time availability with instant confirmations for every appointment.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="h-100 p-4 rounded-4 bg-white shadow-sm border border-light-subtle">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3" style="width:56px;height:56px;">
+                            <i class="bi bi-person-vcard fs-4"></i>
+                        </div>
+                        <h5 class="text-dark">Patient Management</h5>
+                        <p class="text-muted mb-0">Maintain detailed records, track medical history, and coordinate care effortlessly.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="h-100 p-4 rounded-4 bg-white shadow-sm border border-light-subtle">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3" style="width:56px;height:56px;">
+                            <i class="bi bi-bell fs-4"></i>
+                        </div>
+                        <h5 class="text-dark">Smart Reminders</h5>
+                        <p class="text-muted mb-0">Automated notifications reduce no-shows and keep patients engaged.</p>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-3">
+                    <div class="h-100 p-4 rounded-4 bg-white shadow-sm border border-light-subtle">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3" style="width:56px;height:56px;">
+                            <i class="bi bi-shield-lock fs-4"></i>
+                        </div>
+                        <h5 class="text-dark">Secure & Private</h5>
+                        <p class="text-muted mb-0">HIPAA-compliant platform with end-to-end encryption for all data.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="py-5 text-white" style="background: rgba(255,255,255,0.04);">
+        <div class="container">
+            <div class="row g-5 align-items-start">
+                <div class="col-lg-7">
+                    <h2 class="fw-bold text-white mb-4">About MediSchedule</h2>
+                    <p class="text-white-50">We're transforming healthcare access by bridging the gap between patients and healthcare providers. Our mission is to make quality healthcare accessible, efficient, and stress-free for everyone.</p>
+                    <p class="text-white-50 mb-0">Founded by healthcare professionals and technology experts, MediSchedule combines medical expertise with cutting-edge technology to deliver a seamless scheduling experience.</p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="rounded-4 bg-white bg-opacity-10 text-white p-4 p-lg-5 h-100">
+                        <div class="mb-4">
+                            <h3 class="display-6 fw-bold mb-1">50,000+</h3>
+                            <p class="text-white-50 mb-0">Appointments successfully scheduled and managed</p>
+                        </div>
+                        <div class="border-top border-white border-opacity-25 pt-4">
+                            <h3 class="display-6 fw-bold mb-1">2,500+</h3>
+                            <p class="text-white-50 mb-0">Trusted doctors using MediSchedule nationwide</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="py-5" style="background-color: #FFFFFF;">
+        <div class="container">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                    <h3 class="fw-bold text-dark mb-3">Why Choose Us?</h3>
+                    <p class="text-muted mb-0">We simplify every step of your healthcare journey with modern scheduling tools, secure communication, and reliable support.</p>
+                </div>
+                <div class="col-lg-7">
+                    <div class="row g-4">
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-4"></i>
+                                <span class="text-muted">Instant appointment confirmations</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-4"></i>
+                                <span class="text-muted">Access to verified healthcare professionals</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-4"></i>
+                                <span class="text-muted">Secure medical records management</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-4"></i>
+                                <span class="text-muted">24/7 customer support</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-check-circle-fill text-success me-3 fs-4"></i>
+                                <span class="text-muted">Mobile-friendly platform</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="py-5 text-white" style="background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0));">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2 class="fw-bold text-white">Get In Touch</h2>
+                <p class="text-white-50 mb-0">Have questions? We're here to help. Reach out to our team anytime.</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="h-100 p-4 rounded-4 border border-white border-opacity-25 bg-white bg-opacity-10">
+                        <h5 class="text-white mb-2">Phone</h5>
+                        <p class="text-white-50 mb-1">+1 (555) 123-4567</p>
+                        <span class="text-white-50">Mon-Fri 8am-6pm EST</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="h-100 p-4 rounded-4 border border-white border-opacity-25 bg-white bg-opacity-10">
+                        <h5 class="text-white mb-2">Email</h5>
+                        <p class="mb-1"><a href="mailto:support@medischedule.com" class="text-decoration-none text-white">support@medischedule.com</a></p>
+                        <p class="mb-0"><a href="mailto:info@medischedule.com" class="text-decoration-none text-white">info@medischedule.com</a></p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="h-100 p-4 rounded-4 border border-white border-opacity-25 bg-white bg-opacity-10">
+                        <h5 class="text-white mb-2">Address</h5>
+                        <p class="text-white-50 mb-0">123 Healthcare Boulevard<br>Medical District, NY 10001</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

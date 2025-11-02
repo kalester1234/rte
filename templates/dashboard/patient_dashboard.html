@@ -1,0 +1,669 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Dashboard - Medical Connect{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const form = document.getElementById('patient-chat-form');
+        const messages = document.getElementById('patient-chat-messages');
+        const queryInput = document.getElementById('patient-chat-query');
+        const specializationSelect = document.getElementById('patient-chat-specialization');
+        const dateInput = document.getElementById('patient-chat-date');
+        const clearButton = document.getElementById('patient-chat-clear');
+        if (!form || !messages || !queryInput) {
+            return;
+        }
+        const submitButton = form.querySelector('button[type="submit"]');
+        const promptButtons = document.querySelectorAll('[data-chat-prompt]');
+        const getCsrfToken = () => {
+            const name = 'csrftoken=';
+            const decoded = decodeURIComponent(document.cookie || '');
+            const parts = decoded.split(';');
+            for (const part of parts) {
+                const trimmed = part.trim();
+                if (trimmed.startsWith(name)) {
+                    return trimmed.substring(name.length);
+                }
+            }
+            return '';
+        };
+        const addMessage = (content, sender, allowHtml = false) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = `patient-chat-message ${sender}`;
+            const bubble = document.createElement('div');
+            bubble.className = 'patient-chat-bubble';
+            if (allowHtml) {
+                bubble.innerHTML = content;
+            } else {
+                bubble.textContent = content;
+            }
+            wrapper.appendChild(bubble);
+            messages.appendChild(wrapper);
+            messages.scrollTop = messages.scrollHeight;
+            return wrapper;
+        };
+        const renderSlots = slots => {
+            if (!Array.isArray(slots) || slots.length === 0) {
+                return '';
+            }
+            return slots.map(slot => {
+                const url = `/appointments/book/${slot.doctor_id}/`;
+                return `
+                    <div class="patient-chat-slot">
+                        <div class="patient-chat-slot-row">
+                            <div>
+                                <h6>${slot.doctor_name}</h6>
+                                <p>${slot.specialization}</p>
+                            </div>
+                            <span class="patient-chat-slot-tag">${slot.display_date}</span>
+                        </div>
+                        <div class="patient-chat-slot-info">
+                            <span><i class="bi bi-clock"></i>${slot.display_time}</span>
+                            <span><i class="bi bi-geo-alt"></i>${slot.location}</span>
+                            <span><i class="bi bi-currency-rupee"></i>${slot.fee}</span>
+                        </div>
+                        <a class="patient-chat-slot-link" href="${url}">Book this slot</a>
+                    </div>
+                `;
+            }).join('');
+        };
+        const handleSubmit = async event => {
+            event.preventDefault();
+            const query = (queryInput.value || '').trim();
+            if (!query) {
+                queryInput.focus();
+                return;
+            }
+            addMessage(query, 'user');
+            const typing = addMessage('Finding the best options for you…', 'bot');
+            if (submitButton) {
+                submitButton.disabled = true;
+            }
+            try {
+                const response = await fetch('/appointments/chatbot/suggest-slot/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCsrfToken()
+                    },
+                    body: JSON.stringify({
+                        query,
+                        specialization: specializationSelect ? specializationSelect.value : 'any',
+                        preferred_date: dateInput ? dateInput.value : ''
+                    })
+                });
+                const data = await response.json();
+                if (typing && typing.parentNode) {
+                    typing.parentNode.removeChild(typing);
+                }
+                if (data.status === 'success') {
+                    const slotsHtml = renderSlots(data.slots);
+                    const messageHtml = `<p class="patient-chat-slot-message">${data.message}</p>${slotsHtml}`;
+                    addMessage(messageHtml, 'bot', true);
+                } else {
+                    addMessage(data.message || 'No slots available right now. Let me check again shortly.', 'bot');
+                }
+            } catch (error) {
+                if (typing && typing.parentNode) {
+                    typing.parentNode.removeChild(typing);
+                }
+                addMessage('The connection seems slow. Please try again in a moment.', 'bot');
+            } finally {
+                if (submitButton) {
+                    submitButton.disabled = false;
+                }
+                queryInput.value = '';
+                queryInput.focus();
+            }
+        };
+        form.addEventListener('submit', handleSubmit);
+        promptButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const preset = button.getAttribute('data-chat-prompt') || '';
+                queryInput.value = preset;
+                queryInput.focus();
+            });
+        });
+        if (clearButton) {
+            clearButton.addEventListener('click', () => {
+                if (specializationSelect) {
+                    specializationSelect.value = 'any';
+                }
+                if (dateInput) {
+                    dateInput.value = '';
+                }
+                queryInput.value = '';
+                queryInput.focus();
+            });
+        }
+    })();
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <style>
+        :root {
+            --med-primary: #00897B;
+            --med-teal: #00897B;
+            --med-dark: #0A3F3A;
+            --med-muted: #536A6D;
+            --med-light: #E0F2F1;
+            --med-surface: #FFFFFF;
+            --med-highlight: #B2DFDB;
+        }
+        .patient-dashboard-heading {
+            color: var(--med-dark);
+            font-weight: 700;
+        }
+        .patient-dashboard-subtitle {
+            color: var(--med-muted);
+            margin-bottom: 0;
+        }
+        .stat-card {
+            border-radius: 18px;
+            border: none;
+            background: var(--med-surface);
+            box-shadow: 0 18px 35px rgba(0, 137, 123, 0.15);
+            padding: 22px;
+        }
+        .stat-card-highlight {
+            font-size: 2.75rem;
+            color: rgba(0, 137, 123, 0.22);
+        }
+        .patient-quick-card {
+            border-radius: 18px;
+            border: none;
+            box-shadow: 0 18px 35px rgba(15, 23, 42, 0.08);
+        }
+        .patient-quick-card .card-header {
+            border: none;
+            padding: 18px 24px;
+            background: var(--med-primary);
+        }
+        .patient-quick-card .card-body {
+            padding: 24px;
+        }
+        .patient-chat-card {
+            border-radius: 26px;
+            background: var(--med-surface);
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            border: 1px solid rgba(0, 137, 123, 0.12);
+        }
+        .patient-chat-header {
+            background: var(--med-primary);
+            padding: 30px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .patient-chat-brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .patient-chat-logo {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.2);
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .patient-chat-prompts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .patient-chat-chip {
+            border: none;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+        .patient-chat-chip:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .patient-chat-body {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            background: #F5FBFA;
+        }
+        .patient-chat-toolbar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+        .patient-chat-field label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            color: var(--med-dark);
+        }
+        .patient-chat-field select,
+        .patient-chat-field input {
+            border-radius: 14px;
+            border: 1px solid rgba(0, 137, 123, 0.22);
+            padding: 10px 14px;
+            font-size: 0.95rem;
+        }
+        .patient-chat-clear {
+            border: none;
+            border-radius: 14px;
+            background: rgba(0, 137, 123, 0.12);
+            color: var(--med-primary);
+            font-weight: 600;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .patient-chat-clear:hover {
+            background: rgba(0, 137, 123, 0.22);
+        }
+        .patient-chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 22px;
+            background: var(--med-surface);
+            border: 1px solid rgba(30, 102, 245, 0.12);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .patient-chat-message {
+            display: flex;
+            margin-bottom: 16px;
+        }
+        .patient-chat-message.bot {
+            justify-content: flex-start;
+        }
+        .patient-chat-message.user {
+            justify-content: flex-end;
+        }
+        .patient-chat-bubble {
+            max-width: 78%;
+            border-radius: 20px;
+            padding: 14px 16px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            box-shadow: 0 18px 35px rgba(30, 102, 245, 0.08);
+        }
+        .patient-chat-message.bot .patient-chat-bubble {
+            background: var(--med-light);
+            color: var(--med-dark);
+            border: 1px solid rgba(30, 102, 245, 0.12);
+        }
+        .patient-chat-message.user .patient-chat-bubble {
+            background: var(--med-primary);
+            color: #ffffff;
+        }
+        .patient-chat-slot-message {
+            margin-bottom: 12px;
+            color: var(--med-dark);
+            font-weight: 600;
+        }
+        .patient-chat-slot {
+            border: 1px solid rgba(0, 137, 123, 0.2);
+            border-radius: 16px;
+            padding: 16px;
+            background: #ffffff;
+            margin-bottom: 12px;
+            box-shadow: 0 16px 30px rgba(0, 137, 123, 0.12);
+        }
+        .patient-chat-slot-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 10px;
+        }
+        .patient-chat-slot h6 {
+            margin: 0 0 4px 0;
+            font-weight: 700;
+            color: var(--med-dark);
+        }
+        .patient-chat-slot p {
+            margin: 0;
+            color: var(--med-muted);
+            font-size: 0.85rem;
+        }
+        .patient-chat-slot-tag {
+            background: rgba(0, 137, 123, 0.12);
+            color: var(--med-primary);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .patient-chat-slot-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+            color: var(--med-muted);
+            font-size: 0.85rem;
+        }
+        .patient-chat-slot-info span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .patient-chat-slot-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: var(--med-primary);
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 10px 18px;
+        }
+        .patient-chat-form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .patient-chat-input {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+        .patient-chat-input input {
+            border-radius: 18px;
+            border: 1px solid rgba(0, 137, 123, 0.22);
+            padding: 14px 20px;
+            font-size: 0.95rem;
+            background: #ffffff;
+        }
+        .patient-chat-submit {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            border: none;
+            background: var(--med-primary);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .patient-chat-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 30px rgba(30, 102, 245, 0.2);
+        }
+        .patient-chat-quick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .patient-chat-quick button {
+            border: none;
+            background: rgba(0, 137, 123, 0.12);
+            color: var(--med-primary);
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .patient-chat-quick button:hover {
+            background: rgba(0, 137, 123, 0.22);
+        }
+        .status-confirmed {
+            background: rgba(0, 137, 123, 0.18) !important;
+            color: var(--med-primary) !important;
+        }
+        .status-pending {
+            background: rgba(0, 137, 123, 0.12) !important;
+            color: var(--med-primary) !important;
+        }
+        .status-completed {
+            background: rgba(12, 150, 130, 0.16) !important;
+            color: var(--med-primary) !important;
+        }
+        .status-cancelled {
+            background: rgba(239, 68, 68, 0.15) !important;
+            color: #ef4444 !important;
+        }
+        @media (max-width: 768px) {
+            .patient-chat-header {
+                padding: 24px;
+            }
+            .patient-chat-body {
+                padding: 24px;
+            }
+            .patient-chat-messages {
+                height: 260px;
+            }
+            .patient-chat-bubble {
+                max-width: 90%;
+            }
+        }
+    </style>
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="patient-dashboard-heading">Welcome, {{ user.get_full_name }}</h1>
+            <p class="patient-dashboard-subtitle">Take control of your healthcare journey</p>
+        </div>
+    </div>
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1" style="color: var(--med-muted);">Today's Appointments</p>
+                        <h3 class="mb-0" style="color: var(--med-dark);">{{ today_appointments }}</h3>
+                    </div>
+                    <div class="stat-card-highlight">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1" style="color: var(--med-muted);">Total Appointments</p>
+                        <h3 class="mb-0" style="color: var(--med-dark);">{{ total_appointments }}</h3>
+                    </div>
+                    <div class="stat-card-highlight" style="color: rgba(20, 184, 166, 0.22);">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1" style="color: var(--med-muted);">Completed</p>
+                        <h3 class="mb-0" style="color: var(--med-dark);">{{ completed_appointments }}</h3>
+                    </div>
+                    <div class="stat-card-highlight" style="color: rgba(34, 197, 94, 0.24);">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="mb-1" style="color: var(--med-muted);">Available Doctors</p>
+                        <h3 class="mb-0" style="color: var(--med-dark);">{{ doctors_available }}</h3>
+                    </div>
+                    <div class="stat-card-highlight" style="color: rgba(250, 204, 21, 0.25);">
+                        <i class="bi bi-stethoscope"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="patient-quick-card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0 text-white">Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <a href="{% url 'browse_doctors' %}" class="btn btn-primary me-2 mb-2">
+                        <i class="bi bi-search"></i> Browse Doctors
+                    </a>
+                    <a href="{% url 'my_appointments' %}" class="btn btn-outline-primary me-2 mb-2">
+                        <i class="bi bi-calendar2-event"></i> My Appointments
+                    </a>
+                    <a href="{% url 'conversations_list' %}" class="btn btn-outline-primary me-2 mb-2">
+                        <i class="bi bi-chat-dots"></i> Messages
+                    </a>
+                    <a href="{% url 'profile' %}" class="btn btn-outline-primary mb-2">
+                        <i class="bi bi-person"></i> Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="patient-chat-card">
+                <div class="patient-chat-header">
+                    <div class="patient-chat-brand">
+                        <div class="patient-chat-logo">MS</div>
+                        <div>
+                            <h4 class="mb-1">MediSchedule Assistant</h4>
+                            <p class="mb-0" style="opacity: 0.82;">Smarter scheduling that understands your needs</p>
+                        </div>
+                    </div>
+                    <div class="patient-chat-prompts">
+                        <button type="button" class="patient-chat-chip" data-chat-prompt="I need a general check-up this week.">General check-up</button>
+                        <button type="button" class="patient-chat-chip" data-chat-prompt="Find the earliest cardiologist appointment for me.">Cardiology</button>
+                        <button type="button" class="patient-chat-chip" data-chat-prompt="Show pediatricians available on Saturday morning.">Pediatrics</button>
+                        <button type="button" class="patient-chat-chip" data-chat-prompt="Book an online follow-up consultation.">Virtual follow-up</button>
+                    </div>
+                </div>
+                <div class="patient-chat-body">
+                    <div class="patient-chat-toolbar">
+                        <div class="patient-chat-field">
+                            <label for="patient-chat-specialization">Preferred specialty</label>
+                            <select id="patient-chat-specialization" class="form-select form-select-sm">
+                                <option value="any">Any Doctor</option>
+                                <option value="general">General Practice</option>
+                                <option value="cardiology">Cardiology</option>
+                                <option value="dermatology">Dermatology</option>
+                                <option value="neurology">Neurology</option>
+                                <option value="pediatrics">Pediatrics</option>
+                                <option value="psychiatry">Psychiatry</option>
+                                <option value="orthopedics">Orthopedics</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="patient-chat-field">
+                            <label for="patient-chat-date">Ideal visit date</label>
+                            <input type="date" id="patient-chat-date" class="form-control form-control-sm">
+                        </div>
+                        <div class="patient-chat-field">
+                            <button type="button" id="patient-chat-clear" class="patient-chat-clear">Reset filters</button>
+                        </div>
+                    </div>
+                    <div id="patient-chat-messages" class="patient-chat-messages">
+                        <div class="patient-chat-message bot">
+                            <div class="patient-chat-bubble">
+                                👋 Hi {{ user.first_name }}! I am your MediSchedule assistant. Tell me what kind of care you need and I will suggest the best appointment slots.
+                            </div>
+                        </div>
+                        <div class="patient-chat-message bot">
+                            <div class="patient-chat-bubble waiting">
+                                Waiting for confirmation after you pick a slot—I'll keep you posted.
+                            </div>
+                        </div>
+                    </div>
+                    <form id="patient-chat-form" class="patient-chat-form">
+                        <div class="patient-chat-input">
+                            <input type="text" id="patient-chat-query" placeholder="Describe your visit or add timing preferences" required>
+                            <button type="submit" class="patient-chat-submit" aria-label="Send">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                        <div class="patient-chat-quick">
+                            <button type="button" data-chat-prompt="Any doctor available tomorrow morning?">Tomorrow morning</button>
+                            <button type="button" data-chat-prompt="Which specialist can see me virtually?">Virtual visit</button>
+                            <button type="button" data-chat-prompt="Need an urgent consultation today.">Urgent help</button>
+                            <button type="button" data-chat-prompt="List weekend availability for dermatology.">Weekend slots</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <div class="card" style="border-radius: 20px; box-shadow: 0 18px 35px rgba(15, 23, 42, 0.08); border: none;">
+                <div class="card-header" style="background: linear-gradient(135deg, var(--med-primary), var(--med-teal)); color: #ffffff; border: none; border-radius: 20px 20px 0 0;">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-calendar-event"></i> Upcoming Appointments
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_appointments %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead style="background-color: var(--med-light);">
+                                    <tr>
+                                        <th>Doctor</th>
+                                        <th>Specialization</th>
+                                        <th>Date & Time</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appointment in upcoming_appointments %}
+                                    <tr>
+                                        <td>Dr. {{ appointment.doctor.get_full_name }}</td>
+                                        <td>{{ appointment.doctor.doctor_profile.get_specialization_display }}</td>
+                                        <td>
+                                            {{ appointment.appointment_date|date:"M d, Y" }}<br>
+                                            <small>{{ appointment.appointment_time|time:"H:i" }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'appointment_detail' appointment.id %}" class="btn btn-sm btn-primary">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info mb-0" role="alert">
+                            <i class="bi bi-info-circle"></i> No upcoming appointments. <a href="{% url 'browse_doctors' %}">Book an appointment</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
